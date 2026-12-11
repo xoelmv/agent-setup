@@ -1,0 +1,92 @@
+"""python3 -m unittest discover -s tests -v"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HOOKS = ROOT / "hooks"
+
+
+def run(hook, payload, env=None):
+    r = subprocess.run([sys.executable, "-I", str(HOOKS / hook)], input=json.dumps(payload),
+                       capture_output=True, text=True, env={**os.environ, **(env or {})})
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout) if r.stdout.strip() else None
+
+
+def decision(cmd, cwd="/tmp"):
+    out = run("guard-git.py", {"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": cwd})
+    return out and out["hookSpecificOutput"]["permissionDecision"]
+
+
+class GuardGit(unittest.TestCase):
+    def test_deny(self):
+        for c in ["git push --force origin feat/x", "git push -f", "cd repo && git add -A",
+                  "git add .", "git -C /x add --all", "gh pr merge 3 --admin --squash",
+                  "git add -u"]:
+            self.assertEqual(decision(c), "deny", c)
+
+    def test_ask(self):
+        for c in ["git push origin main", "git push origin HEAD:develop",
+                  "git push --force-with-lease origin feat/x", "gh pr merge 12 --squash",
+                  "git reset --hard HEAD~1", "git clean -fdx", "git checkout -- .",
+                  "git restore .", "git branch -D feat/x", "git worktree remove --force ../x",
+                  "git stash drop", "psql \"$POSTGRES_ESCRITURA\" -c 'delete from x'"]:
+            self.assertEqual(decision(c), "ask", c)
+
+    def test_allow(self):
+        for c in ["git push origin feat/x", "git push -u origin feat/x", "git add utils/x.py README.md",
+                  "git status", "git commit -m 'feat: x'", "git reset HEAD~1", "ls -la",
+                  "git log --oneline -5", "echo 'git add -A' > notas.txt",
+                  "python -m utils.dataset_v1"]:
+            self.assertIsNone(decision(c), c)
+
+    def test_push_on_protected_branch(self):
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
+            self.assertEqual(decision("git push", d), "ask")
+            subprocess.run(["git", "-C", d, "checkout", "-q", "-b", "feat/y"], check=True)
+            self.assertIsNone(decision("git push", d))
+
+
+class ContextGuard(unittest.TestCase):
+    def transcript(self, d, tokens):
+        p = Path(d) / "t.jsonl"
+        p.write_text(json.dumps({"type": "assistant", "message": {"usage": {
+            "input_tokens": 10, "cache_read_input_tokens": tokens,
+            "cache_creation_input_tokens": 0}, "content": []}}) + "\n")
+        return str(p)
+
+    def test_warns_once_per_band(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = {"HOME": d}
+            t = self.transcript(d, 160_000)
+            p = {"hook_event_name": "UserPromptSubmit", "session_id": "s1", "transcript_path": t}
+            out = run("context-guard.py", p, env)
+            self.assertIn("160k", out["hookSpecificOutput"]["additionalContext"])
+            self.assertIsNone(run("context-guard.py", p, env))
+            t = self.transcript(d, 210_000)
+            self.assertIsNotNone(run("context-guard.py", {**p, "transcript_path": t}, env))
+
+    def test_quiet_below(self):
+        with tempfile.TemporaryDirectory() as d:
+            t = self.transcript(d, 90_000)
+            self.assertIsNone(run("context-guard.py", {"session_id": "s", "transcript_path": t},
+                                  {"HOME": d}))
+
+
+class Notify(unittest.TestCase):
+    def test_never_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = {"HOME": d, "PATH": "/nonexistent"}
+            for ev in ("UserPromptSubmit", "Stop", "Notification"):
+                self.assertIsNone(run("notify.py", {"hook_event_name": ev, "session_id": "s",
+                                                    "cwd": d}, env))
+
+
+if __name__ == "__main__":
+    unittest.main()
