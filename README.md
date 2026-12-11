@@ -74,4 +74,4 @@ echo '{"tool_name":"Bash","tool_input":{"command":"git add -A"},"cwd":"."}' | py
 ## Créditos
 
 Basado en ideas y en el extractor de métricas de
-[alvaro-freire/agent-framework](https://github.com/alvaro-freire/agent-framework) (MIT).
+[alvaro-freire/agent-framework](https://github.com/alvaro-freire/agent-framework) (MIT). Licencia: [MIT](LICENSE).
