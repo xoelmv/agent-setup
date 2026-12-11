@@ -1,24 +1,18 @@
 #!/usr/bin/env python3
-"""Líneas de trabajo en paralelo: un worktree, una rama, una sesión y un handoff por línea.
+"""Líneas de trabajo: cada worktree de un repo es una línea (la crea T3 Code con su hilo).
 
-  linea nueva <nombre> [-r REPO] [-b BASE] [-p PREFIJO] [-o "objetivo"]
-  linea lista [-r REPO]
-  linea cerrar <nombre> [-r REPO] [--forzar]
-  linea ruta                 # el fichero de handoff de la carpeta actual
-  linea enlazar              # enlaza la caché/datos en el worktree actual (p. ej. uno creado por T3 Code)
+  linea lista [-r REPO]   # por línea: rama, cambios, PR y el "Siguiente" del handoff
+  linea ruta              # el fichero de handoff de la carpeta actual
+  linea enlazar           # enlaza a mano los datos ignorados en el worktree actual
 
-Por defecto:
-- REPO es el repo de la carpeta actual (su checkout principal);
-- el worktree va en $LINEAS_DIR/<repo>-<nombre> (LINEAS_DIR: la carpeta hermana `lineas` de la
-  carpeta de repos, p. ej. ~/Desktop/innogando/lineas);
-- la rama es <PREFIJO>/<nombre> (feat) desde BASE (la rama actual del checkout principal);
-- se enlazan al worktree las rutas ignoradas por git que liste <repo>/.claude/worktree-links
-  (una por línea; si no existe, .env y .venv), para no copiar datos ni el entorno;
-- el handoff es ~/.claude/lineas/<repo>/<nombre>.md.
-
-`lista` recorre los repos de $LINEAS_REPOS (por defecto ~/Desktop/innogando/projects).
+- El nombre de una línea es el slug de su rama (`principal` si no hay rama).
+- El handoff es ~/.claude/lineas/<repo>/<nombre>.md.
+- Los datos (.env, .venv, caché, datasets) los enlaza el hook SessionStart `worktree-links.py` al
+  abrir el hilo, según <repo>/.claude/worktree-links; `enlazar` hace lo mismo a mano.
+- `lista` recorre los repos de $LINEAS_REPOS (por defecto ~/Desktop/innogando/projects).
 """
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -30,9 +24,12 @@ from pathlib import Path
 
 HOME = Path.home()
 REPOS_DIR = Path(os.environ.get("LINEAS_REPOS", HOME / "Desktop/innogando/projects"))
-LINEAS_DIR = Path(os.environ.get("LINEAS_DIR", REPOS_DIR.parent / "lineas"))
 HANDOFFS = HOME / ".claude/lineas"
-DEFAULT_LINKS = [".env", ".venv"]
+
+_spec = importlib.util.spec_from_file_location(
+    "worktree_links", Path(__file__).resolve().parent.parent / "hooks" / "worktree-links.py")
+wl = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(wl)
 
 
 def git(*a, cwd=None, check=True):
@@ -60,15 +57,12 @@ def slug(s: str) -> str:
     return re.sub(r"[^a-zA-Z0-9._-]+", "-", s).strip("-").lower()
 
 
+def nombre_de(branch: str) -> str:
+    return slug(branch) if branch else "principal"
+
+
 def handoff_path(repo: Path, nombre: str) -> Path:
-    return HANDOFFS / repo.name / f"{slug(nombre)}.md"
-
-
-def nombre_de(worktree: Path, repo: Path, branch: str) -> str:
-    pre = f"{repo.name}-"
-    if worktree.parent == LINEAS_DIR and worktree.name.startswith(pre):
-        return worktree.name[len(pre):]
-    return slug(branch.split("/")[-1]) if branch else "principal"
+    return HANDOFFS / repo.name / f"{nombre}.md"
 
 
 def worktrees(repo: Path):
@@ -84,68 +78,15 @@ def worktrees(repo: Path):
     return out
 
 
-def cmd_nueva(a):
-    repo = repo_of(a.repo)
-    nombre = slug(a.nombre)
-    wt = LINEAS_DIR / f"{repo.name}-{nombre}"
-    branch = f"{a.prefijo}/{nombre}"
-    if wt.exists():
-        sys.exit(f"Ya existe {wt}")
-    base = a.base or git("branch", "--show-current", cwd=repo) or "HEAD"
-    LINEAS_DIR.mkdir(parents=True, exist_ok=True)
-    exists = git("rev-parse", "--verify", "--quiet", f"refs/heads/{branch}", cwd=repo, check=False)
-    if exists:
-        git("worktree", "add", str(wt), branch, cwd=repo)
-    else:
-        git("worktree", "add", "-b", branch, str(wt), base, cwd=repo)
-    hechos = enlazar(repo, wt)
-    h = handoff_path(repo, nombre)
-    h.parent.mkdir(parents=True, exist_ok=True)
-    if not h.exists():
-        h.write_text(
-            f"# {repo.name} · {nombre}\n\n"
-            f"- Rama: `{branch}` (desde `{base}`)\n- Worktree: `{wt}`\n"
-            f"- Objetivo: {a.objetivo or '(por definir)'}\n- Hecho cuando: (por definir)\n\n"
-            f"## {time.strftime('%Y-%m-%d %H:%M')}\n\n- Línea creada.\n"
-            f"- Siguiente: {a.objetivo or 'definir el objetivo y el criterio de hecho'}\n"
-        )
-    print(f"Línea {nombre}\n  worktree: {wt}\n  rama:     {branch} (desde {base})\n"
-          f"  enlaces:  {', '.join(hechos) or '-'}\n  handoff:  {h}\n\n"
-          f"Ábrela en un hilo nuevo de T3 Code con el worktree existente {wt} y escribe /retomar\n"
-          f"(desde Claude, /linea nueva ya lo abre). En terminal: cd {wt} && claude \"/retomar\"")
-
-
-def enlazar(repo: Path, wt: Path) -> list:
-    """Enlaza en `wt` las rutas ignoradas de <repo>/.claude/worktree-links que aún no estén."""
-    cfg = repo / ".claude/worktree-links"
-    links = [l.strip() for l in cfg.read_text().splitlines()
-             if l.strip() and not l.startswith("#")] if cfg.exists() else DEFAULT_LINKS
-    rels = []
-    for rel in links:
-        if any(ch in rel for ch in "*?["):
-            rels += sorted(str(p.relative_to(repo)) for p in repo.glob(rel))
-        else:
-            rels.append(rel)
-    hechos = []
-    for rel in rels:
-        src, dst = repo / rel, wt / rel
-        if not src.exists() or dst.exists() or dst.is_symlink():
-            continue
-        if subprocess.run(["git", "check-ignore", "-q", rel], cwd=repo).returncode:
-            print(f"  ! {rel} no está ignorado por git: no lo enlazo")
-            continue
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.symlink_to(src)
-        hechos.append(rel)
-    return hechos
-
-
 def cmd_enlazar(a):
-    here = Path(git("rev-parse", "--show-toplevel"))
-    repo = main_checkout(here)
+    here, repo = wl.checkouts(Path.cwd())
+    if not here:
+        sys.exit("No estás en un repo de git.")
     if here == repo:
         sys.exit("Esto es el checkout principal: no hay nada que enlazar.")
-    print("enlazado: " + (", ".join(enlazar(repo, here)) or "nada nuevo"))
+    if not (repo / wl.CFG).exists():
+        sys.exit(f"{repo / wl.CFG} no existe: no sé qué enlazar.")
+    print("enlazado: " + (", ".join(wl.enlazar(repo, here)) or "nada nuevo"))
 
 
 def pr_state(repo: Path, branch: str) -> str:
@@ -181,12 +122,12 @@ def cmd_lista(a):
             if path == repo and len(worktrees(repo)) == 1 and not a.repo:
                 continue
             if w.get("prunable") or not path.exists():
-                filas.append((repo.name, nombre_de(path, repo, branch), branch, "¡no existe!", "", "", ""))
+                filas.append((repo.name, nombre_de(branch), branch, "¡no existe!", "", "", ""))
                 continue
             sucios = len(git("status", "--porcelain", cwd=path, check=False).splitlines())
             up = git("rev-list", "--count", "@{u}..HEAD", cwd=path, check=False)
             up = f"{up} sin push" if up else "sin upstream"
-            nombre = nombre_de(path, repo, branch)
+            nombre = nombre_de(branch)
             h = handoff_path(repo, nombre)
             edad = ""
             if h.exists():
@@ -204,67 +145,22 @@ def cmd_lista(a):
             print(f"    siguiente: {f[6]}")
 
 
-def cmd_cerrar(a):
-    repo = repo_of(a.repo)
-    nombre = slug(a.nombre)
-    wt = LINEAS_DIR / f"{repo.name}-{nombre}"
-    if not wt.exists():
-        sys.exit(f"No existe {wt}")
-    sucios = git("status", "--porcelain", cwd=wt, check=False)
-    if sucios and not a.forzar:
-        sys.exit(f"{wt} tiene {len(sucios.splitlines())} cambios sin commit:\n{sucios}\n"
-                 "Haz commit, descártalos o usa --forzar (se pierden).")
-    sin_push = git("rev-list", "--count", "@{u}..HEAD", cwd=wt, check=False)
-    if sin_push != "0":
-        print(f"Aviso: la rama tiene commits sin push ({sin_push or 'sin upstream'}); "
-              "la rama se conserva, no se pierden.")
-    for root, dirs, files in os.walk(wt):
-        if ".git" in dirs:
-            dirs.remove(".git")
-        for n in dirs + files:
-            p = Path(root) / n
-            if p.is_symlink() and str(os.readlink(p)).startswith(str(repo) + "/"):
-                p.unlink()
-                if n in dirs:
-                    dirs.remove(n)
-    args = ["worktree", "remove", str(wt)] + (["--force"] if a.forzar else [])
-    git(*args, cwd=repo)
-    h = handoff_path(repo, nombre)
-    if h.exists():
-        arch = h.parent / "archivo"
-        arch.mkdir(exist_ok=True)
-        h.rename(arch / f"{time.strftime('%Y%m%d')}-{h.name}")
-    print(f"Línea {nombre} cerrada (la rama sigue existiendo; bórrala cuando su PR esté fusionada).")
-
-
 def cmd_ruta(a):
     here = Path.cwd()
-    top = Path(git("rev-parse", "--show-toplevel", cwd=here))
     repo = main_checkout(here)
     branch = git("branch", "--show-current", cwd=here, check=False)
-    print(handoff_path(repo, nombre_de(top, repo, branch)))
+    print(handoff_path(repo, nombre_de(branch)))
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     s = p.add_subparsers(dest="cmd", required=True)
-    n = s.add_parser("nueva")
-    n.add_argument("nombre")
-    n.add_argument("-r", "--repo")
-    n.add_argument("-b", "--base")
-    n.add_argument("-p", "--prefijo", default="feat")
-    n.add_argument("-o", "--objetivo")
     l = s.add_parser("lista")
     l.add_argument("-r", "--repo")
-    c = s.add_parser("cerrar")
-    c.add_argument("nombre")
-    c.add_argument("-r", "--repo")
-    c.add_argument("--forzar", action="store_true")
     s.add_parser("ruta")
     s.add_parser("enlazar")
     a = p.parse_args()
-    {"nueva": cmd_nueva, "lista": cmd_lista, "cerrar": cmd_cerrar, "ruta": cmd_ruta,
-     "enlazar": cmd_enlazar}[a.cmd](a)
+    {"lista": cmd_lista, "ruta": cmd_ruta, "enlazar": cmd_enlazar}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,8 @@ description: Guarda el estado de esta sesión para seguir en otra limpia. Úsala
 ---
 
 1. `linea ruta` da el fichero de handoff de esta carpeta (`~/.claude/lineas/<repo>/<linea>.md`).
-   Si no existe, créalo con la cabecera que usa `linea nueva` (rama, worktree, objetivo, hecho cuando).
+   Si no existe, créalo con esta cabecera: `# <repo> · <linea>`, y debajo rama, worktree, objetivo
+   y "hecho cuando".
 2. Añade un bloque nuevo **debajo de la cabecera y encima de los anteriores**, de 15 líneas como
    mucho:
 
@@ -23,8 +24,8 @@ description: Guarda el estado de esta sesión para seguir en otra limpia. Úsala
 5. Termina ofreciendo, en una línea, abrir un hilo nuevo de T3 Code para seguir. Si el usuario
    dice que sí, o ya lo pidió ("handoff y sigue"), lánzalo con `t3_thread_launch`:
    - el mismo proyecto;
-   - `workspaceStrategy` `{"type": "existing_worktree", "worktreePath": "<esta carpeta>"}`, o
-     `root` si estás en el checkout principal;
+   - `workspaceStrategy` `{"type": "existing_worktree", "worktreePath": "<esta carpeta>"}` (la
+     misma ruta), o `root` si estás en el checkout principal;
    - `title` `<repo> · <linea>`;
    - `message` `/retomar`.
 

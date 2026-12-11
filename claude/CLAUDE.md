@@ -58,7 +58,7 @@ Pregunta antes de:
   propón `/handoff` y una sesión nueva.
 - Cuando el contexto pase de ~150k tokens (el hook `context-guard` te lo indica), termina lo que
   estés haciendo, ejecuta `/handoff` y dime que abra una sesión nueva con `/retomar`.
-- Trabajo en T3 Code con varias líneas en paralelo: cada una en su worktree (`/linea nueva`), con su
+- Trabajo en T3 Code con varias líneas en paralelo: cada una en su worktree (un hilo de T3 con worktree), con su
   hilo y su handoff en `~/.claude/lineas/<repo>/<linea>.md`. Nunca toques ficheros de otro worktree.
   No uso VS Code: no propongas `code …`.
 - Los repos de Innogando están en `~/Desktop/innogando/projects/<repo>`. Las rutas antiguas

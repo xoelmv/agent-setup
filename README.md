@@ -27,8 +27,8 @@ cómo trabajo yo: análisis de datos y ML iterativo (calving-detection, heats-de
 | `hooks/notify.py` | aviso de escritorio (`notify-send`) al acabar un turno de más de 60 s o cuando Claude necesita algo |
 | `hooks/context-guard.py` | a partir de 150k tokens de contexto, le pide a Claude que proponga `/handoff` y una sesión nueva (una vez por cada 50k) |
 | `hooks/guard-git.py` | deny: `push --force`, `git add -A/./-u`, `gh pr merge --admin`; ask: push a main/master/develop, merges, `reset --hard`, `clean -f`, `branch -D`, `POSTGRES_ESCRITURA` |
-| `bin/linea` | `linea nueva/lista/cerrar/ruta/enlazar`: worktree + rama + enlaces a datos + handoff por línea |
-| `skills/linea` | `/linea`: abrir (crea el worktree y su hilo de T3 Code), listar y cerrar líneas |
+| `hooks/worktree-links.py` | SessionStart: en un worktree que no es el principal, enlaza los datos ignorados que lista `<repo>/.claude/worktree-links` |
+| `bin/linea` | `linea lista/ruta/enlazar`: estado de las líneas (worktrees), ruta del handoff y enlazar datos a mano |
 | `skills/handoff` | `/handoff`: guarda el estado en `~/.claude/lineas/<repo>/<linea>.md` |
 | `skills/retomar` | `/retomar`: sesión nueva desde el handoff, comprobando el estado real |
 | `skills/harden` | convierte una corrección repetida en una regla duradera |
@@ -55,8 +55,7 @@ a `~/.claude/backup-<fecha>/`. Es idempotente. Necesita `python3`, `git`, `gh` y
 Como lo instalado son enlaces, un cambio aquí vale al momento. Commit y push para no perderlo.
 
 Variables:
-- `LINEAS_REPOS` (por defecto `~/Desktop/innogando/projects`): dónde están los repos.
-- `LINEAS_DIR` (por defecto `<LINEAS_REPOS>/../lineas`): dónde van los worktrees.
+- `LINEAS_REPOS` (por defecto `~/Desktop/innogando/projects`): los repos que recorre `linea lista`.
 - `NOTIFY_MIN_S` (60) y `CONTEXT_WARN_K` (150).
 
 ## Tests

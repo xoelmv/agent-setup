@@ -15,7 +15,7 @@ Línea base y objetivos: `~/.claude/uso-baseline.local.md` (privado). Si no exis
 
 2. Tabla línea base → ahora, con ↑/↓, de: aprobaciones sueltas, "cómo va / avísame", contexto
    medio por turno, % de caché en sesiones >200k, sesiones de más de un día, compactaciones,
-   subagentes y skills usadas (`handoff`, `retomar`, `linea` y las del repo). Divide por el
+   subagentes y skills usadas (`handoff`, `retomar` y las del repo). Divide por el
    número de prompts cuando el periodo no sea comparable.
 3. Solo si una métrica no se movió: pasada cualitativa. Parte `prompts.txt` en ~3 trozos (bloques
    `### `, sin `<bash-…>` ni `<task-notification>`) y dáselos a subagentes `sonnet` en paralelo.

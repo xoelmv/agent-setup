@@ -3,8 +3,8 @@ name: retomar
 description: Retoma una línea de trabajo en una sesión nueva desde su handoff. Úsala con "/retomar", "sigue con la línea", "¿por dónde íbamos?", "continúa lo de ayer".
 ---
 
-0. Si estás en un worktree que no es el checkout principal y le falta la caché o el `.env`, ejecuta
-   `linea enlazar`. Pasa con los worktrees que crea T3 Code desde la interfaz.
+0. Si faltan datos (la caché, el `.env`, el `.venv`), `linea enlazar`. Normalmente no hace falta:
+   el hook `worktree-links` ya los enlaza al arrancar la sesión.
 1. `linea ruta` da el handoff de esta carpeta. Lee la cabecera y el bloque más reciente; los
    anteriores solo si el reciente remite a ellos.
 2. Comprueba el estado real, no te fíes de la memoria del handoff:

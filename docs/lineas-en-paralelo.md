@@ -14,22 +14,22 @@ turno, sesiones de hasta 8 días y 10 compactaciones, y unos 100 "¿cómo va?". 
 
 ## El día a día
 
-1. **Abrir.** `linea nueva <nombre> -o "<objetivo>"` desde el repo (o `/linea nueva …` en
-   Claude). Crea `../lineas/<repo>-<nombre>` en la rama `feat/<nombre>`, enlaza la caché, los
-   datasets y el `.venv` (`<repo>/.claude/worktree-links`) y deja el handoff en
-   `~/.claude/lineas/<repo>/<nombre>.md`.
-2. **Trabajar.** Cada línea es un hilo de **T3 Code** atado a su worktree. `/linea nueva` lo abre
-   ya con `/retomar`; a mano, se crea el hilo en el proyecto con "worktree existente" y esa ruta.
-   Le doy el objetivo y el criterio de hecho, y me voy a otro hilo. Los procesos largos corren en
-   segundo plano. T3 marca qué hilos han terminado y el hook `notify` me avisa también en el
-   escritorio.
-3. **Ver el estado.** `linea lista` (o `/linea lista`): por línea, rama, cambios sin commit o push,
-   PR y el "Siguiente" del handoff.
-4. **Cortar.** Al acabar el día o al pasar de ~150k de contexto (el hook `context-guard` lo
-   recuerda): `/handoff`. Ofrece abrir un hilo nuevo en el mismo worktree con `/retomar` y el
-   viejo se archiva. Nunca compactar una y otra vez.
-5. **Cerrar.** PR fusionada → `linea cerrar <nombre>` (o `/linea cerrar`). Quita el worktree,
-   archiva el handoff y se archiva el hilo.
+1. **Abrir.** Hilo nuevo de **T3 Code** con worktree, desde la interfaz: T3 crea el hilo, el
+   worktree y la rama. Al arrancar la sesión, el hook `worktree-links` enlaza los datos ignorados
+   por git que lista `<repo>/.claude/worktree-links` (`.env`, `.venv`, la caché, los datasets, los
+   CSV de trabajo), que un worktree nuevo no trae. Le doy el objetivo y el criterio de hecho, y me
+   voy a otro hilo. Los procesos largos corren en segundo plano; T3 marca qué hilos han terminado y
+   el hook `notify` me avisa también en el escritorio.
+2. **Cortar.** Al acabar el día o al pasar de ~150k de contexto (el hook `context-guard` lo
+   recuerda): `/handoff`. Guarda el estado en `~/.claude/lineas/<repo>/<rama>.md` y ofrece abrir un
+   hilo nuevo en el mismo worktree con `/retomar`; el viejo se archiva. Nunca compactar una y otra
+   vez.
+3. **Cerrar.** PR fusionada → archivar el hilo y quitar el worktree.
+4. **Ver el estado** (opcional). `linea lista`: por línea (cada worktree), rama, cambios sin commit
+   o push, PR y el "Siguiente" del handoff.
+
+Si a un worktree le faltan datos (p. ej. se añadió una ruta a `worktree-links` después de abrirlo),
+`linea enlazar` los enlaza a mano.
 
 ## Reglas
 
@@ -50,14 +50,10 @@ turno, sesiones de hasta 8 días y 10 compactaciones, y unos 100 "¿cómo va?". 
 
 ## Con T3 Code
 
-- Un hilo = una línea. El título del hilo es `<repo> · <nombre>`, el mismo que el de la línea.
-- Lo normal es crear la línea con `/linea nueva` desde cualquier hilo del proyecto. Crea el worktree
-  con los datos enlazados y abre el hilo ya atado a él.
-- Si creas el hilo con un worktree propio de T3 desde la interfaz, ese worktree no trae la caché ni
-  los datos. `/retomar` ejecuta `linea enlazar` para enlazarlos.
+- Un hilo = una línea. El nombre de la línea es el slug de su rama (`principal` en el checkout
+  principal) y es el del handoff.
 - Dentro de una línea, el hilo puede delegar trabajo acotado (barridos, revisiones) en subagentes o
   en otros modelos con `delegate_task`. El hilo sigue siendo el responsable de la línea.
-- Para preguntar "¿qué tengo abierto?", usa `/linea lista` en cualquier hilo.
 
 ## Qué no he copiado (aún) de agent-framework
 
