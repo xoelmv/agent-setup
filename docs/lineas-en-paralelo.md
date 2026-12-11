@@ -18,15 +18,18 @@ turno, sesiones de hasta 8 días y 10 compactaciones, y unos 100 "¿cómo va?". 
    Claude). Crea `../lineas/<repo>-<nombre>` en la rama `feat/<nombre>`, enlaza la caché, los
    datasets y el `.venv` (`<repo>/.claude/worktree-links`) y deja el handoff en
    `~/.claude/lineas/<repo>/<nombre>.md`.
-2. **Trabajar.** `code ../lineas/<repo>-<nombre>` (o una pestaña de terminal, o un hilo de T3 Code
-   en esa carpeta) y `/retomar`. Le doy el objetivo, el criterio de hecho y me voy a otra línea.
-   Los procesos largos corren en segundo plano y el hook `notify` me avisa en el escritorio cuando
-   la sesión termina o necesita algo.
+2. **Trabajar.** Cada línea es un hilo de **T3 Code** atado a su worktree. `/linea nueva` lo abre
+   ya con `/retomar`; a mano, se crea el hilo en el proyecto con "worktree existente" y esa ruta.
+   Le doy el objetivo y el criterio de hecho, y me voy a otro hilo. Los procesos largos corren en
+   segundo plano. T3 marca qué hilos han terminado y el hook `notify` me avisa también en el
+   escritorio.
 3. **Ver el estado.** `linea lista` (o `/linea lista`): por línea, rama, cambios sin commit o push,
    PR y el "Siguiente" del handoff.
 4. **Cortar.** Al acabar el día o al pasar de ~150k de contexto (el hook `context-guard` lo
-   recuerda): `/handoff` y, al volver, sesión nueva con `/retomar`. Nunca compactar una y otra vez.
-5. **Cerrar.** PR fusionada → `linea cerrar <nombre>`. Quita el worktree y archiva el handoff.
+   recuerda): `/handoff`. Ofrece abrir un hilo nuevo en el mismo worktree con `/retomar` y el
+   viejo se archiva. Nunca compactar una y otra vez.
+5. **Cerrar.** PR fusionada → `linea cerrar <nombre>` (o `/linea cerrar`). Quita el worktree,
+   archiva el handoff y se archiva el hilo.
 
 ## Reglas
 
@@ -47,9 +50,14 @@ turno, sesiones de hasta 8 días y 10 compactaciones, y unos 100 "¿cómo va?". 
 
 ## Con T3 Code
 
-T3 Code puede crear hilos con su propio worktree y delegar en otros modelos (`delegate_task`). Sirve
-igual: un hilo por línea, con el handoff como brief. Si el hilo crea su propio worktree, usa la
-misma rama `feat/<nombre>` para que `linea lista` lo vea.
+- Un hilo = una línea. El título del hilo es `<repo> · <nombre>`, el mismo que el de la línea.
+- Lo normal es crear la línea con `/linea nueva` desde cualquier hilo del proyecto. Crea el worktree
+  con los datos enlazados y abre el hilo ya atado a él.
+- Si creas el hilo con un worktree propio de T3 desde la interfaz, ese worktree no trae la caché ni
+  los datos. `/retomar` ejecuta `linea enlazar` para enlazarlos.
+- Dentro de una línea, el hilo puede delegar trabajo acotado (barridos, revisiones) en subagentes o
+  en otros modelos con `delegate_task`. El hilo sigue siendo el responsable de la línea.
+- Para preguntar "¿qué tengo abierto?", usa `/linea lista` en cualquier hilo.
 
 ## Qué no he copiado (aún) de agent-framework
 

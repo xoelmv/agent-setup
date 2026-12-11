@@ -31,6 +31,7 @@ class Linea(unittest.TestCase):
             out = sh(sys.executable, str(LINEA), "nueva", "uno", "-o", "objetivo X")
             wt = t / "lineas" / "demo-uno"
             self.assertIn("enlaces:  .env, data/cache, data/w.csv", out)
+            self.assertIn("T3 Code", out)
             self.assertTrue((wt / "data" / "cache").is_symlink())
             self.assertFalse((wt / "README.md").is_symlink())  # tracked: no se enlaza
             self.assertEqual(sh(sys.executable, str(LINEA), "ruta", cwd=wt).strip(),

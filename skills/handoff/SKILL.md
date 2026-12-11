@@ -20,6 +20,14 @@ description: Guarda el estado de esta sesión para seguir en otra limpia. Úsala
 3. Deja solo los 3 bloques más recientes y borra los demás.
 4. Si en la sesión salió una regla de negocio o del proyecto que no está en el `CLAUDE.md` del repo,
    propón la línea exacta para añadirla (no la añadas sin decirlo).
-5. Termina con una línea: "Abre una sesión nueva en `<carpeta>` y escribe `/retomar`."
+5. Termina ofreciendo, en una línea, abrir un hilo nuevo de T3 Code para seguir. Si el usuario
+   dice que sí, o ya lo pidió ("handoff y sigue"), lánzalo con `t3_thread_launch`:
+   - el mismo proyecto;
+   - `workspaceStrategy` `{"type": "existing_worktree", "worktreePath": "<esta carpeta>"}`, o
+     `root` si estás en el checkout principal;
+   - `title` `<repo> · <linea>`;
+   - `message` `/retomar`.
+
+   Después dale su `link` y dile que puede archivar este hilo.
 
 No hagas commit del handoff: vive fuera del repo.

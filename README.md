@@ -7,7 +7,7 @@ cómo trabajo yo: análisis de datos y ML iterativo (calving-detection, heats-de
 
 ## Ideas
 
-1. **Una sesión = una línea de trabajo**, con su worktree, su rama y su handoff. Contexto pequeño y de
+1. **Un hilo de T3 Code = una línea de trabajo**, con su worktree, su rama y su handoff. Contexto pequeño y de
    un solo tema; nada de sesiones de una semana que se compactan diez veces.
    → [docs/lineas-en-paralelo.md](docs/lineas-en-paralelo.md)
 2. **No vigilo sesiones.** Lo largo corre en segundo plano y un aviso de escritorio me dice cuándo
@@ -27,8 +27,8 @@ cómo trabajo yo: análisis de datos y ML iterativo (calving-detection, heats-de
 | `hooks/notify.py` | aviso de escritorio (`notify-send`) al acabar un turno de más de 60 s o cuando Claude necesita algo |
 | `hooks/context-guard.py` | a partir de 150k tokens de contexto, le pide a Claude que proponga `/handoff` y una sesión nueva (una vez por cada 50k) |
 | `hooks/guard-git.py` | deny: `push --force`, `git add -A/./-u`, `gh pr merge --admin`; ask: push a main/master/develop, merges, `reset --hard`, `clean -f`, `branch -D`, `POSTGRES_ESCRITURA` |
-| `bin/linea` | `linea nueva/lista/cerrar/ruta`: worktree + rama + enlaces a datos + handoff por línea |
-| `skills/linea` | `/linea`: abrir, listar y cerrar líneas desde Claude |
+| `bin/linea` | `linea nueva/lista/cerrar/ruta/enlazar`: worktree + rama + enlaces a datos + handoff por línea |
+| `skills/linea` | `/linea`: abrir (crea el worktree y su hilo de T3 Code), listar y cerrar líneas |
 | `skills/handoff` | `/handoff`: guarda el estado en `~/.claude/lineas/<repo>/<linea>.md` |
 | `skills/retomar` | `/retomar`: sesión nueva desde el handoff, comprobando el estado real |
 | `skills/harden` | convierte una corrección repetida en una regla duradera |
