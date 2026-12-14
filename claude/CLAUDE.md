@@ -54,10 +54,13 @@ Pregunta antes de:
 
 ## Sesiones y líneas de trabajo
 
-- Una sesión = una tarea o una línea de trabajo. Si cambio a algo que no tiene relación, dímelo y
-  propón `/handoff` y una sesión nueva.
+- Una sesión = una tarea o una línea de trabajo. Si cambio a algo que no tiene relación, dímelo,
+  haz `/handoff` y abre tú el hilo nuevo.
+- El `/handoff` y el `/retomar` los haces siempre tú, sin preguntarme: guardas el handoff y abres
+  el hilo nuevo en el worktree de la línea con `/retomar`. Si no puedes abrirlo ahí, dime por qué y
+  qué hilo he de abrir. Solo si te digo "en este hilo yo controlo el handoff y retomar", los dejo yo.
 - Cuando el contexto pase de ~150k tokens (el hook `context-guard` te lo indica), termina lo que
-  estés haciendo, ejecuta `/handoff` y dime que abra una sesión nueva con `/retomar`.
+  estés haciendo y haz el `/handoff` y el `/retomar` tú.
 - Trabajo en T3 Code con varias líneas en paralelo: cada una en su worktree (un hilo de T3 con worktree), con su
   hilo y su handoff en `~/.claude/lineas/<repo>/<linea>.md`. Nunca toques ficheros de otro worktree.
   No uso VS Code: no propongas `code …`.
