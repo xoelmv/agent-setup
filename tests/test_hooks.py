@@ -38,6 +38,16 @@ class GuardGit(unittest.TestCase):
                   "git stash drop", "psql \"$POSTGRES_ESCRITURA\" -c 'delete from x'"]:
             self.assertEqual(decision(c), "ask", c)
 
+    def test_deny_claude_attribution(self):
+        # El commit de kpis-anteayer del 2026-12-15.
+        for c in ['git add utils/colab.py && git commit -q -m "feat: datasets v1gps y v1vecinas\n\n'
+                  'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git push -q origin feat/x',
+                  'gh pr create --title x --body "Refs #1\n\n🤖 Generated with [Claude Code]'
+                  '(https://claude.com/claude-code)"']:
+            self.assertEqual(decision(c), "deny", c)
+        for c in ["git commit -m 'feat: x'", "echo 'Co-Authored-By: Claude' > notas.txt"]:
+            self.assertIsNone(decision(c), c)
+
     def test_allow(self):
         for c in ["git push origin feat/x", "git push -u origin feat/x", "git add utils/x.py README.md",
                   "git status", "git commit -m 'feat: x'", "git reset HEAD~1", "ls -la",

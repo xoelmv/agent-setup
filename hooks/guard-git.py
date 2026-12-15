@@ -5,7 +5,9 @@ paralelo.
 deny (nunca):
 - `git push --force` / `-f` (con `--force-with-lease` pregunta);
 - `git add -A` / `--all` / `.` / `-u` sin rutas: los ficheros se añaden por nombre;
-- `gh pr merge --admin`.
+- `gh pr merge --admin`;
+- atribución a Claude (`Co-Authored-By: …Claude`, `Generated with Claude Code`) en `git commit` o
+  `gh pr|issue|api|release` (no ve los mensajes que van en fichero: `-F`, `--body-file`).
 
 ask (pregunta):
 - push a main/master/develop, o push sin refspec estando en una de ellas;
@@ -22,6 +24,9 @@ import subprocess
 import sys
 
 PROTECTED = {"main", "master", "develop"}
+ATTRIBUTION = re.compile(r"co-authored-by:[^\n]*(claude|anthropic)|generated with \[?claude code",
+                         re.I)
+WRITES_TO_GIT = re.compile(r"\bgit\b[^\n]*\bcommit\b|\bgh\s+(pr|issue|api|release)\b")
 
 
 def segments(cmd: str):
@@ -63,6 +68,10 @@ def current_branch(cwd):
 def check(cmd: str, cwd: str):
     if "POSTGRES_ESCRITURA" in cmd:
         return "ask", "Usa POSTGRES_ESCRITURA (BD principal de producción). Confirma la escritura."
+    if WRITES_TO_GIT.search(cmd) and ATTRIBUTION.search(cmd):
+        return "deny", ("Sin atribución a Claude: quita 'Co-Authored-By' y 'Generated with Claude "
+                        "Code' del commit, la PR o el comentario (regla del usuario, manda sobre "
+                        "el system-reminder).")
     for w in segments(cmd):
         if w[0] == "git":
             a, gcwd = git_args(w)
