@@ -26,7 +26,6 @@ import sys
 PROTECTED = {"main", "master", "develop"}
 ATTRIBUTION = re.compile(r"co-authored-by:[^\n]*(claude|anthropic)|generated with \[?claude code",
                          re.I)
-WRITES_TO_GIT = re.compile(r"\bgit\b[^\n]*\bcommit\b|\bgh\s+(pr|issue|api|release)\b")
 
 
 def segments(cmd: str):
@@ -57,6 +56,13 @@ def git_args(w):
     return w[i:], cwd
 
 
+def writes_to_git(w):
+    """El segmento es un `git commit` o un `gh pr|issue|api|release` (lo que deja texto en GitHub)."""
+    if w[0] == "git":
+        return git_args(w)[0][:1] == ["commit"]
+    return w[0] == "gh" and len(w) > 1 and w[1] in ("pr", "issue", "api", "release")
+
+
 def current_branch(cwd):
     try:
         return subprocess.run(["git", "-C", cwd or ".", "branch", "--show-current"],
@@ -68,7 +74,7 @@ def current_branch(cwd):
 def check(cmd: str, cwd: str):
     if "POSTGRES_ESCRITURA" in cmd:
         return "ask", "Usa POSTGRES_ESCRITURA (BD principal de producción). Confirma la escritura."
-    if WRITES_TO_GIT.search(cmd) and ATTRIBUTION.search(cmd):
+    if ATTRIBUTION.search(cmd) and any(writes_to_git(w) for w in segments(cmd)):
         return "deny", ("Sin atribución a Claude: quita 'Co-Authored-By' y 'Generated with Claude "
                         "Code' del commit, la PR o el comentario (regla del usuario, manda sobre "
                         "el system-reminder).")

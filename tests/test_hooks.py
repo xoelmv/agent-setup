@@ -45,7 +45,10 @@ class GuardGit(unittest.TestCase):
                   'gh pr create --title x --body "Refs #1\n\n🤖 Generated with [Claude Code]'
                   '(https://claude.com/claude-code)"']:
             self.assertEqual(decision(c), "deny", c)
-        for c in ["git commit -m 'feat: x'", "echo 'Co-Authored-By: Claude' > notas.txt"]:
+        for c in ["git commit -m 'feat: x'", "echo 'Co-Authored-By: Claude' > notas.txt",
+                  # Falso positivo del 2026-12-15: un handoff que cita el hook y la regla.
+                  "python3 - <<'EOF'\n- hook en guard-git.py (commit a8e8158): deny si llevan "
+                  "`Co-Authored-By: Claude`\nEOF"]:
             self.assertIsNone(decision(c), c)
 
     def test_allow(self):
