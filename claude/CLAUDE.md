@@ -67,3 +67,7 @@ Pregunta antes de:
 - Los repos de Innogando están en `~/Desktop/innogando/projects/<repo>`. Las rutas antiguas
   `/home/xoel/<repo>` que aparecen en docstrings están obsoletas.
 - Lo personal (TFM, VPS, bot) va en su carpeta y su sesión, nunca mezclado con trabajo.
+- `~/.claude/lineas/REGISTRO.md` dice qué hilo es dueño de cada línea y de cada recurso compartido
+  (experimentos de MLflow, rutas de bucket, checkouts principales). Léelo antes de escribir en algo
+  compartido o fuera de tu worktree. Si es de otra línea, no lo toques: apúntalo en «Peticiones»
+  y lo reparte el hilo orquestador. Si abres o cierras una línea, actualiza su fila.
