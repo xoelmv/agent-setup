@@ -49,6 +49,10 @@ para resolver un conflicto al integrar.
    worktree.
 5. **Integra.** Si las partes van al mismo repo, haz una rama de integración y resuelve los
    conflictos ahí. Termina con PR enlazadas a su issue. El merge a `main`/`develop` lo decido yo.
-6. **Cierra.** Actualiza el registro (estado de cada fila y peticiones resueltas), deja como
+6. **Iniciativas aparte.** Si quiero que una tarea vaya por libre, lánzala en un hilo nuevo con
+   `/orquestar-aparte <tarea>` (si ya está en marcha, haz el traspaso que describe esa skill) y
+   olvídala: no la sigues, no lees sus hilos y no me pasas sus entregas. En el REGISTRO global solo
+   quedan su fila en «Orquestadores aparte» y sus recursos con dueño `aparte · <slug>`, que no tocas.
+7. **Cierra.** Actualiza el registro (estado de cada fila y peticiones resueltas), deja como
    terminados (settle) los hilos que acabaron y dame una tabla: parte, hilo (`link`), PR y qué
    verificaste.

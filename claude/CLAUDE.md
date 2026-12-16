@@ -71,3 +71,6 @@ Pregunta antes de:
   (experimentos de MLflow, rutas de bucket, checkouts principales). Léelo antes de escribir en algo
   compartido o fuera de tu worktree. Si es de otra línea, no lo toques: apúntalo en «Peticiones»
   y lo reparte el hilo orquestador. Si abres o cierras una línea, actualiza su fila.
+  Excepción: si la cabecera de tu handoff dice `Orquestador: aparte · <slug>`, tus líneas, tus
+  peticiones y tu orquestador (a quien informas) están en `~/.claude/lineas/aparte/<slug>/REGISTRO.md`.
+  El REGISTRO global solo lo usas para ver de quién es cada recurso.
