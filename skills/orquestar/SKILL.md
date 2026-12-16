@@ -22,7 +22,7 @@ para resolver un conflicto al integrar.
 3. **Lanza las partes independientes** con mi OK, sin volver a preguntar por cada paso:
    - una por parte con `t3_thread_launch`, en el mismo proyecto, `workspaceStrategy` de worktree
      nuevo desde su base y `title` `<repo> · <linea>`;
-   - antes de lanzarla, crea su handoff `~/.claude/lineas/<repo>/<linea>.md` (cabecera de
+   - antes de lanzarla, crea su handoff `~/.claude/lineas/<repo>/<slug de la rama>.md` (el nombre que da `linea ruta`: `feat/x` → `feat-x.md`) (cabecera de
      `/handoff`: rama, worktree, objetivo, hecho cuando, "no tocar") y añade su fila al registro;
    - el `message` es un brief que se entiende solo: el objetivo, el contexto que necesita (rutas,
      runs, reglas de negocio), lo que puede tocar y lo que no, el "hecho cuando" y cómo se verifica.
