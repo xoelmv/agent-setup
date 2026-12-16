@@ -29,6 +29,8 @@ description: Guarda el estado de esta sesión para seguir en otra limpia. Úsala
    - `title` `<repo> · <linea>`;
    - `message` `/retomar`.
 
-   Después dale su `link` y dile que puede archivar este hilo.
+   Después dale su `link`, corrige el id en la fila de tu línea del REGISTRO (o pídeselo a tu
+   orquestador) y marca este hilo como terminado con `t3_thread_organize` `settle` sin `threadId`
+   (se aplica al acabar el turno). No le pidas al usuario que lo archive.
 
 No hagas commit del handoff: vive fuera del repo.

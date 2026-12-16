@@ -9,7 +9,7 @@ para resolver un conflicto al integrar.
 1. **Lee el estado.** Pon el id de tu hilo en la cabecera de `~/.claude/lineas/REGISTRO.md`
    (cada vez que el orquestador cambia de hilo, y avisa a las líneas abiertas). Lee el registro, los handoffs de las líneas que toque la
    tarea y el `CLAUDE.md`/README de cada repo implicado. Mira qué hilos siguen en marcha
-   (`t3_thread_list`).
+   (`t3_thread_list`) y pasa `/limpiar-hilos`.
 2. **Propón el reparto y espera mi OK.** Para cada parte, en una tabla:
    - repo, rama (sale de qué base) y los ficheros que puede tocar;
    - los recursos compartidos que puede escribir (experimento de MLflow, ruta del bucket, tabla,
@@ -46,7 +46,8 @@ para resolver un conflicto al integrar.
    Si una línea no puede abrir su hilo nuevo tras un `/handoff` (la raíz multi-carpeta no es un
    repo), ábrelo tú con `t3_thread_launch`: `projectId` del proyecto del repo (créalo con
    `t3_project_create` si no existe) y `existing_worktree` en la subcarpeta del repo dentro del
-   worktree.
+   worktree. Tras cada `/handoff` de una línea, pon su hilo nuevo en el registro y comprueba que
+   el viejo quedó terminado (settle).
 5. **Integra.** Si las partes van al mismo repo, haz una rama de integración y resuelve los
    conflictos ahí. Termina con PR enlazadas a su issue. El merge a `main`/`develop` lo decido yo.
 6. **Iniciativas aparte.** Si quiero que una tarea vaya por libre, lánzala en un hilo nuevo con

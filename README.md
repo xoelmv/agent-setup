@@ -33,6 +33,7 @@ cómo trabajo yo: análisis de datos y ML iterativo (calving-detection, heats-de
 | `skills/retomar` | `/retomar`: sesión nueva desde el handoff, comprobando el estado real |
 | `skills/harden` | convierte una corrección repetida en una regla duradera |
 | `skills/revisar-uso` | métricas de los transcripts frente a la línea base |
+| `skills/limpiar-hilos` | `/limpiar-hilos`: settle de los hilos que no son dueños de ninguna línea; el orquestador la pasa al retomar |
 | `skills/orquestar` | `/orquestar`: reparte una tarea en partes paralelas (hilo y worktree cada una), con el OK al reparto y PR sin merge |
 | `templates/CLAUDE.proyecto.md` | esqueleto del `CLAUDE.md` de un repo |
 
