@@ -3,7 +3,8 @@
 paralelo.
 
 deny (nunca):
-- `git push --force` / `-f` (con `--force-with-lease` pregunta);
+- `git push --force` / `-f` (`--force-with-lease` a una rama de trabajo pasa sin preguntar: el
+  usuario no quiere ir al hilo a aprobarlo; a main/master/develop pregunta como cualquier push);
 - `git add -A` / `--all` / `.` / `-u` sin rutas: los ficheros se añaden por nombre;
 - `gh pr merge --admin`;
 - atribución a Claude (`Co-Authored-By: …Claude`, `Generated with Claude Code`) en `git commit` o
@@ -87,10 +88,7 @@ def check(cmd: str, cwd: str):
             if sub == "push":
                 if any(x in ("--force", "-f") or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", x)
                        and not x.startswith("--") for x in rest):
-                    return "deny", "git push --force está prohibido. Usa --force-with-lease y pide confirmación."
-                if any(x.startswith("--force-with-lease") or x.startswith("--force-if-includes")
-                       for x in rest):
-                    return "ask", "Push forzado (--force-with-lease). Confirma."
+                    return "deny", "git push --force está prohibido. Usa --force-with-lease."
                 pos = [x for x in rest if not x.startswith("-")]
                 refs = pos[1:]
                 for r in refs:

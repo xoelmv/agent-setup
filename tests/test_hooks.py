@@ -32,7 +32,7 @@ class GuardGit(unittest.TestCase):
 
     def test_ask(self):
         for c in ["git push origin main", "git push origin HEAD:develop",
-                  "git push --force-with-lease origin feat/x", "gh pr merge 12 --squash",
+                  "git push --force-with-lease origin main", "gh pr merge 12 --squash",
                   "git reset --hard HEAD~1", "git clean -fdx", "git checkout -- .",
                   "git restore .", "git branch -D feat/x", "git worktree remove --force ../x",
                   "git stash drop", "psql \"$POSTGRES_ESCRITURA\" -c 'delete from x'"]:
@@ -52,7 +52,8 @@ class GuardGit(unittest.TestCase):
             self.assertIsNone(decision(c), c)
 
     def test_allow(self):
-        for c in ["git push origin feat/x", "git push -u origin feat/x", "git add utils/x.py README.md",
+        for c in ["git push origin feat/x", "git push -u origin feat/x",
+                  "git push --force-with-lease=feat/x:abc123 origin feat/x", "git add utils/x.py README.md",
                   "git status", "git commit -m 'feat: x'", "git reset HEAD~1", "ls -la",
                   "git log --oneline -5", "echo 'git add -A' > notas.txt",
                   "python -m utils.dataset_v1"]:
