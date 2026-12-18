@@ -67,6 +67,34 @@ class GuardGit(unittest.TestCase):
             self.assertIsNone(decision("git push", d))
 
 
+class GuardFondo(unittest.TestCase):
+    """Caso real: kpis-anteayer (18-12-2026) lanzó entrenamientos con run_in_background y luego
+    con setsid; murieron al cerrarse su hilo (T3 mata el cgroup de la sesión)."""
+
+    def dec(self, cmd, bg=False):
+        ti = {"command": cmd, **({"run_in_background": True} if bg else {})}
+        out = run("guard-fondo.py", {"tool_name": "Bash", "tool_input": ti})
+        return out and out["hookSpecificOutput"]["permissionDecision"]
+
+    def test_deny(self):
+        self.assertEqual(self.dec("python entrenar_colab.py v1gps > log 2>&1", bg=True), "deny")
+        for c in ["cd ~/.cache/kpis-anteayer && setsid bash cadena2.sh > cadena2.log 2>&1 < /dev/null &",
+                  "nohup python train.py > log &", "python train.py > log 2>&1 &",
+                  "sleep 5 & wait", "bash x.sh & disown"]:
+            self.assertEqual(self.dec(c), "deny", c)
+
+    def test_allow(self):
+        for c, bg in [("largo lanza kpis -- bash cadena2.sh", False),
+                      ("largo espera kpis", True),
+                      ("cd /x && largo lanza a --log /x/a.log -- python t.py", True),
+                      ("systemd-run --user --unit=x bash a.sh", False),
+                      ("a && b || c", False), ("cmd &> log", False), ("cmd > log 2>&1", False),
+                      ("cmd |& tee log", False), ("echo 'a & b'", False),
+                      ("git commit -m \"fix: nohup & setsid\"", False),
+                      ("python - <<'EOF'\nprint('x &')\nEOF", False), ("pytest -q", False)]:
+            self.assertIsNone(self.dec(c, bg), c)
+
+
 class ContextGuard(unittest.TestCase):
     def transcript(self, d, tokens):
         p = Path(d) / "t.jsonl"

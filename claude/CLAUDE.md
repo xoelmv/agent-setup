@@ -30,9 +30,10 @@ Pregunta antes de:
 ## Procesos largos
 
 - Cualquier comando que tarde más de ~1 minuto (entrenamientos, reconstrucciones, subidas,
-  consultas grandes) va en segundo plano y con su log en un fichero. No me pidas que lo vigile
-  ni que te avise: espera tú al proceso y sigue cuando termine. Un hook me avisa en el escritorio
-  cuando acabas.
+  consultas grandes) va con `largo lanza <nombre> -- <comando>` y su log en un fichero: así sobrevive
+  al cambio de hilo (T3 mata lo que lanzó el hilo al cerrarlo). Espera con `largo espera <nombre>`
+  en segundo plano. No me pidas que lo vigile ni que te avise: espera tú al proceso y sigue cuando
+  termine. Un hook me avisa en el escritorio cuando acabas.
 - Si te pido "avísame cuando…", espera tú (proceso en segundo plano o Monitor), no un "¿ya está?" mío.
 
 ## Verifica antes de entregar

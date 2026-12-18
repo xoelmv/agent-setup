@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Procesos largos que sobreviven al hilo: T3 Code mata el cgroup de la sesión del agente al cerrar
+# un hilo (handoff), y con él todo lo que lanzó, aunque sea con nohup, setsid o disown. `largo` lo
+# lanza como servicio de systemd de usuario, fuera de ese cgroup.
+#
+#   largo lanza <nombre> [--log FICHERO] -- comando args...   # unidad largo-<nombre>
+#   largo espera <nombre>     # bloquea hasta que acaba; sale con el código del comando
+#   largo estado <nombre>     # activo/terminado, código de salida y últimas líneas del log
+#   largo lista               # los que están en marcha
+#   largo para <nombre>
+#
+# - Corre en el directorio actual y con el entorno actual (PATH, venv, credenciales…).
+# - stdout y stderr se añaden al log (por defecto ~/.cache/largo/<nombre>.log); al acabar escribe
+#   «[largo] salida N» en el log y N en ~/.cache/largo/<nombre>.exit.
+# - Para esperar desde un hilo: `largo espera <nombre>` con run_in_background (el hook
+#   guard-fondo lo permite) y t3_background_wait. Si el hilo cambia, el hilo nuevo vuelve a
+#   esperar con el mismo nombre: el proceso sigue vivo.
+set -euo pipefail
+
+DIR="${LARGO_DIR:-$HOME/.cache/largo}"
+mkdir -p "$DIR"
+
+uso() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
+unidad() { [[ "${1:-}" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "largo: nombre no válido: '${1:-}'" >&2; exit 2; }; echo "largo-$1"; }
+activo() { systemctl --user is-active --quiet "$(unidad "$1")"; }
+
+lanza() {
+  local nombre="${1:-}"; shift || uso
+  local u; u="$(unidad "$nombre")"
+  local log="$DIR/$nombre.log"
+  while [[ $# -gt 0 && "$1" != "--" ]]; do
+    case "$1" in
+      --log) log="$(realpath -m "$2")"; shift 2 ;;
+      *) uso ;;
+    esac
+  done
+  [[ "${1:-}" == "--" ]] || uso; shift
+  [[ $# -gt 0 ]] || uso
+  if activo "$nombre"; then echo "largo: $u ya está en marcha (largo estado $nombre)" >&2; exit 1; fi
+  systemctl --user reset-failed "$u" 2>/dev/null || true
+  mkdir -p "$(dirname "$log")"; rm -f "$DIR/$nombre.exit"
+  local envs=()
+  while IFS= read -r v; do
+    case "$v" in _|SHLVL|PWD|OLDPWD|INVOCATION_ID|JOURNAL_STREAM|SYSTEMD_EXEC_PID|MANAGERPID) continue ;; esac
+    envs+=("-E" "$v")
+  done < <(compgen -e)
+  systemd-run --user --quiet --unit="$u" --same-dir --collect "${envs[@]}" \
+    -E LARGO_EXIT="$DIR/$nombre.exit" -p StandardOutput="append:$log" -p StandardError="append:$log" \
+    bash -c 'echo "[largo] inicio $(date -Is) en $PWD: $*"; "$@"; s=$?; echo "[largo] salida $s $(date -Is)"; echo $s > "$LARGO_EXIT"; exit $s' \
+    largo "$@"
+  echo "largo: $u lanzado; log $log"
+  echo "  esperar: largo espera $nombre   (en segundo plano)"
+}
+
+espera() {
+  local nombre="${1:-}"; unidad "$nombre" >/dev/null
+  while activo "$nombre"; do sleep 20; done
+  local f="$DIR/$nombre.exit"
+  if [[ -f "$f" ]]; then
+    local s; s="$(cat "$f")"; echo "largo: $nombre terminó con salida $s"; exit "$s"
+  fi
+  echo "largo: $nombre no está en marcha y no dejó código de salida (¿lo mataron o nunca arrancó?)" >&2
+  exit 3
+}
+
+estado() {
+  local nombre="${1:-}"; unidad "$nombre" >/dev/null
+  if activo "$nombre"; then echo "en marcha"; else
+    [[ -f "$DIR/$nombre.exit" ]] && echo "terminado, salida $(cat "$DIR/$nombre.exit")" || echo "no está en marcha"
+  fi
+  local log; log="$(systemctl --user show -p StandardOutput --value "$(unidad "$nombre")" 2>/dev/null | sed -n 's/^append://p')"
+  [[ -n "$log" ]] || log="$DIR/$nombre.log"
+  [[ -f "$log" ]] && { echo "--- $log"; tail -n 5 "$log"; }
+  return 0
+}
+
+case "${1:-}" in
+  lanza) shift; lanza "$@" ;;
+  espera) shift; espera "$@" ;;
+  estado) shift; estado "$@" ;;
+  lista) systemctl --user list-units --no-legend --plain 'largo-*' ;;
+  para) shift; systemctl --user stop "$(unidad "${1:-}")" ;;
+  -h|--help) uso 0 ;;
+  *) uso ;;
+esac

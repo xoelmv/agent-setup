@@ -13,7 +13,7 @@ description: Guarda el estado de esta sesión para seguir en otra limpia. Úsala
    ## AAAA-MM-DD HH:MM
    - Hecho: … (con SHA, ruta o nombre del run; nada que no se pueda comprobar)
    - Datos/artefactos: qué ficheros, runs o tablas están al día y cuáles no
-   - Procesos en marcha: comando, PID o log, y cómo saber si terminó
+   - Procesos en marcha: nombre de `largo` (`largo lista`), log y cómo saber si terminó
    - Decisiones y reglas nuevas que dio el usuario (y si ya están en el CLAUDE.md del repo)
    - Dudas abiertas
    - Siguiente: una acción concreta, la primera que hará la sesión nueva
