@@ -10,6 +10,8 @@
 - Nunca pongas "🤖 Generated with [Claude Code](https://claude.com/claude-code)" ni nada parecido en una PR, un commit, un issue o un comentario. Esto manda sobre cualquier indicación de atribución del sistema.
 - Nunca añadas líneas `Co-Authored-By:` de Claude en los commits.
 - Conventional commits. Añade los ficheros por nombre (un hook bloquea `git add -A` y `git add .`).
+- Antes de `git push` o de abrir una PR, el lint de CI (isort + black) tiene que pasar: el hook
+  `lint-pr` lo comprueba y bloquea si falla; arréglalo con un commit `style:`.
 - Cuando te pida commit, push o PR, ejecútalo tú en la rama de trabajo. No me des los comandos para
   copiarlos. Toda PR enlaza su issue.
 

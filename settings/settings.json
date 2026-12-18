@@ -30,6 +30,10 @@
       { "matcher": "Bash",
         "hooks": [
           { "type": "command", "command": "python3 -I \"$HOME/.claude/hooks/guard-git.py\"", "timeout": 5 }
+        ] },
+      { "matcher": "Bash|mcp__t3-code__pull_request_create",
+        "hooks": [
+          { "type": "command", "command": "python3 -I \"$HOME/.claude/hooks/lint-pr.py\"", "timeout": 120 }
         ] }
     ]
   }
